@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'core/router/app_router.dart';
 import 'features/habits/domain/entities/habit.dart';
 import 'features/habits/infrastructure/repositories/habit_adapter.dart';
 import 'features/habits/infrastructure/repositories/hive_habit_repository.dart';
@@ -33,19 +34,14 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return MaterialApp.router(
       title: 'Task Manager',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         useMaterial3: true,
       ),
-      // Por ahora home básico — Go Router lo reemplaza en el siguiente paso
-      home: const Scaffold(
-        body: Center(
-          child: Text('Task Manager — en construcción'),
-        ),
-      ),
+      routerConfig: appRouter,
     );
   }
 }
