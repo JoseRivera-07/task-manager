@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/auth/biometric_provider.dart';
 import '../providers/habit_provider.dart';
 
 class DetailScreen extends ConsumerWidget {
@@ -79,29 +80,32 @@ class DetailScreen extends ConsumerWidget {
             Text(
               habit.title,
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    decoration: habit.isCompleted
-                        ? TextDecoration.lineThrough
-                        : null,
-                    color: habit.isCompleted ? Colors.grey : null,
-                  ),
+                fontWeight: FontWeight.bold,
+                decoration: habit.isCompleted
+                    ? TextDecoration.lineThrough
+                    : null,
+                color: habit.isCompleted ? Colors.grey : null,
+              ),
             ),
             const SizedBox(height: 16),
             // Descripción
             if (habit.description.isNotEmpty) ...[
               Text(
                 habit.description,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: Colors.grey.shade700,
-                    ),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyLarge?.copyWith(color: Colors.grey.shade700),
               ),
               const SizedBox(height: 24),
             ],
             // Fecha de creación
             Row(
               children: [
-                Icon(Icons.calendar_today,
-                    size: 16, color: Colors.grey.shade500),
+                Icon(
+                  Icons.calendar_today,
+                  size: 16,
+                  color: Colors.grey.shade500,
+                ),
                 const SizedBox(width: 8),
                 Text(
                   'Creado el ${_formatDate(habit.createdAt)}',
@@ -120,16 +124,15 @@ class DetailScreen extends ConsumerWidget {
                 },
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),
-                  backgroundColor:
-                      habit.isCompleted ? Colors.orange : Colors.green,
+                  backgroundColor: habit.isCompleted
+                      ? Colors.orange
+                      : Colors.green,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
-                icon: Icon(
-                  habit.isCompleted ? Icons.refresh : Icons.check,
-                ),
+                icon: Icon(habit.isCompleted ? Icons.refresh : Icons.check),
                 label: Text(
                   habit.isCompleted
                       ? 'Marcar como pendiente'
@@ -144,33 +147,22 @@ class DetailScreen extends ConsumerWidget {
     );
   }
 
-  // Diálogo de confirmación antes de eliminar
-  void _confirmDelete(BuildContext context, WidgetRef ref) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Eliminar hábito'),
-        content: const Text('¿Estás seguro? Esta acción no se puede deshacer.'),
-        actions: [
-          TextButton(
-            onPressed: () => ctx.pop(),
-            child: const Text('Cancelar'),
-          ),
-          TextButton(
-            onPressed: () {
-              ref.read(habitsProvider.notifier).deleteHabit(habitId);
-              // Cerramos el diálogo y volvemos al home
-              ctx.pop();
-              context.go('/');
-            },
-            child: const Text(
-              'Eliminar',
-              style: TextStyle(color: Colors.red),
-            ),
-          ),
-        ],
-      ),
+  // Ahora pide huella en vez de mostrar diálogo
+  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
+    final biometric = ref.read(biometricServiceProvider);
+
+    // Solicitamos autenticación biométrica
+    final authenticated = await biometric.authenticate(
+      reason: 'Confirma tu identidad para eliminar este hábito',
     );
+
+    // Si no se autenticó no hacemos nada
+    if (!authenticated) return;
+
+    // Si se autenticó eliminamos y volvemos al home
+    ref.read(habitsProvider.notifier).deleteHabit(habitId);
+
+    if (context.mounted) context.go('/');
   }
 
   // Formatea la fecha a un string legible

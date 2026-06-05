@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/auth/biometric_provider.dart';
 import '../providers/habit_provider.dart';
 
 // ConsumerWidget en vez de StatelessWidget
@@ -15,10 +16,7 @@ class HomeScreen extends ConsumerWidget {
     final habits = ref.watch(habitsProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Mis Hábitos'),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: const Text('Mis Hábitos'), centerTitle: true),
       // FAB navega a la pantalla de creación
       floatingActionButton: FloatingActionButton(
         onPressed: () => context.pushNamed('create-habit'),
@@ -83,10 +81,19 @@ class HomeScreen extends ConsumerWidget {
                       'habit-detail',
                       pathParameters: {'id': habit.id},
                     ),
-                    // Elimina con deslizamiento
+                    // Reemplaza el trailing del ListTile
                     trailing: IconButton(
                       icon: const Icon(Icons.delete_outline, color: Colors.red),
-                      onPressed: () {
+                      onPressed: () async {
+                        final biometric = ref.read(biometricServiceProvider);
+
+                        final authenticated = await biometric.authenticate(
+                          reason:
+                              'Confirma tu identidad para eliminar este hábito',
+                        );
+
+                        if (!authenticated) return;
+
                         ref.read(habitsProvider.notifier).deleteHabit(habit.id);
                       },
                     ),
